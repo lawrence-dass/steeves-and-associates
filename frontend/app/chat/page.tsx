@@ -134,7 +134,6 @@ export default function ChatPage() {
     const labels: Record<string, string> = {
       operational: "Operational Data",
       competitive: "Competitive Analysis",
-      powerbi: "Power BI",
     };
     return labels[s] || s;
   };
@@ -154,7 +153,7 @@ export default function ChatPage() {
       <div className="mb-4">
         <h1 className="vz-title">AI Chat Assistant</h1>
         <p className="vz-subtitle mt-1">
-          Ask questions about operations, competitors, or Power BI dashboards
+          Ask questions about operations, clients, staffing, or competitors
         </p>
       </div>
 
