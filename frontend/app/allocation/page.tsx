@@ -377,7 +377,7 @@ export default function AllocationPage() {
         <div className="mt-5 pt-4 border-t border-steeves-border grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-steeves-muted">
           <div>
             <p className="font-semibold text-steeves-ink mb-1">Data source</p>
-            <p className="leading-relaxed">All scores are computed from 17,792 time-entry records spanning 2020–2025. No manual ratings are used — everything is derived from actual billing history.</p>
+            <p className="leading-relaxed">All scores are computed from 17,792 time-entry records spanning 2020–2025. No manual ratings are used — everything is derived from the time entries. The 2025 entries are synthetic.</p>
           </div>
           <div>
             <p className="font-semibold text-steeves-ink mb-1">Already Assigned tip</p>
