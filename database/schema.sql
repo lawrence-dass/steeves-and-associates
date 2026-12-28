@@ -1,9 +1,6 @@
 -- Steeves & Associates Analytics Platform — Database Schema
--- Run: psql -U postgres -f schema.sql
-
--- Create database
-CREATE DATABASE steeves_capstone;
-\c steeves_capstone;
+-- Applied automatically by database/seed.py. Safe to re-run; never drops data.
+-- Connect to the target database first (hosted providers create it for you).
 
 -- Core operational data table
 CREATE TABLE IF NOT EXISTS time_entries (
@@ -20,11 +17,11 @@ CREATE TABLE IF NOT EXISTS time_entries (
 );
 
 -- Indexes for common query patterns
-CREATE INDEX idx_time_entries_date ON time_entries(worked_date);
-CREATE INDEX idx_time_entries_customer ON time_entries(customer_name);
-CREATE INDEX idx_time_entries_resource ON time_entries(resource_name);
-CREATE INDEX idx_time_entries_project ON time_entries(project);
-CREATE INDEX idx_time_entries_date_customer ON time_entries(worked_date, customer_name);
+CREATE INDEX IF NOT EXISTS idx_time_entries_date ON time_entries(worked_date);
+CREATE INDEX IF NOT EXISTS idx_time_entries_customer ON time_entries(customer_name);
+CREATE INDEX IF NOT EXISTS idx_time_entries_resource ON time_entries(resource_name);
+CREATE INDEX IF NOT EXISTS idx_time_entries_project ON time_entries(project);
+CREATE INDEX IF NOT EXISTS idx_time_entries_date_customer ON time_entries(worked_date, customer_name);
 
 -- Competitive analysis table
 CREATE TABLE IF NOT EXISTS competitors (
@@ -57,7 +54,7 @@ CREATE TABLE IF NOT EXISTS chat_history (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX idx_chat_session ON chat_history(session_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_chat_session ON chat_history(session_id, created_at);
 
 -- v2 placeholder: Client health scores (extensibility)
 -- CREATE TABLE IF NOT EXISTS client_health_scores ( ... );

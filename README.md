@@ -4,7 +4,7 @@ End-to-end analytics dashboard for Steeves and Associates, a Microsoft consultin
 
 **Independently built and maintained by Lawrence Dass as a portfolio project**
 
-Built with Next.js, Flask, PostgreSQL, Azure, and Vercel.
+Built with Next.js, Flask, PostgreSQL, and Vercel. Originally deployed on Azure Container Apps.
 
 ---
 
@@ -20,8 +20,8 @@ Built with Next.js, Flask, PostgreSQL, Azure, and Vercel.
 
 | Layer | URL |
 |-------|-----|
-| Frontend | Vercel (auto-deploys from `main`) |
-| Backend | `https://steeves-api.happyforest-1e18c340.eastus.azurecontainerapps.io` |
+| Frontend | `https://steeves-and-associates.vercel.app` |
+| Backend | `https://steeves-api.vercel.app` |
 | Health check | `GET /api/health` |
 
 ---
@@ -34,10 +34,9 @@ Next.js (Vercel)
      │  NEXT_PUBLIC_API_URL (production)
      │  /api/* rewrite to localhost:5000 (dev)
      ▼
-Flask API (Azure Container Apps - East US)
+Flask API (Vercel Functions)
      │
-     ├──► Azure PostgreSQL Flexible Server (Canada Central)
-     │    database: steeves_capstone
+     ├──► Neon Postgres (US East)
      │    17,792 time entries · 50 competitors
      │
      └──► OpenRouter
@@ -65,9 +64,9 @@ Flask API (Azure Container Apps - East US)
 |-------|-----------|
 | Frontend | Next.js 14 (App Router) · Tailwind CSS · Recharts |
 | Backend | Python Flask · Gunicorn |
-| Database | PostgreSQL 16 (Azure Flexible Server) |
+| Database | PostgreSQL (Neon) |
 | LLM | OpenRouter - DeepSeek V3 + Llama 3.3 70B :free |
-| Hosting | Vercel (frontend) · Azure Container Apps (backend) · Azure Container Registry |
+| Hosting | Vercel (frontend and backend) · Neon (database) |
 | Data | 17,792-row operational dataset (2020–2025) · 50-company competitor dataset |
 
 ---
@@ -107,9 +106,7 @@ npm run dev                  # http://localhost:3000
 
 ### Database
 ```bash
-# URL-encode special chars in password (@ → %40, # → %23)
-psql "postgresql://user:pass@host:5432/steeves_capstone?sslmode=require" \
-  -f database/schema.sql
+# Creates the tables, then reloads all data. Clears existing rows first, including chat history.
 DATABASE_URL='postgresql://...' python database/seed.py
 ```
 
@@ -135,57 +132,17 @@ NEXT_PUBLIC_API_URL=http://localhost:5000
 
 ## Deployment
 
-### CI/CD - GitHub Actions (Backend)
+Both halves run on the Vercel Hobby plan as two projects from this repo, with the database on Neon's free plan.
 
-Pushing to `main` with changes under `backend/**` automatically:
-1. Builds a `linux/amd64` Docker image on the GitHub runner
-2. Pushes `:latest` + `:<sha>` tags to Azure Container Registry
-3. Updates Container App secrets and deploys the new image
+| Project | Root directory | URL |
+|---------|----------------|-----|
+| `steeves-and-associates` | `frontend` | `https://steeves-and-associates.vercel.app` |
+| `steeves-api` | `backend` | `https://steeves-api.vercel.app` |
 
-To trigger manually: **Actions → Deploy Backend (Azure Container Apps) → Run workflow**
+- **Frontend:** auto-deploys from `main`. Needs `NEXT_PUBLIC_API_URL=https://steeves-api.vercel.app`.
+- **Backend:** connect the repo in the project's Git settings (root directory `backend`) to auto-deploy from `main`, or run `vercel deploy --prod` from `backend/`. Needs `OPENROUTER_API_KEY`, `LLM_PROVIDER=openrouter`, `FLASK_ENV=production` and `CORS_ORIGINS`.
+- **Database:** Neon sets `DATABASE_URL` on `steeves-api` through the Vercel integration. It sleeps after 5 idle minutes and wakes on the next request.
 
-See [`docs/diagrams/06-cicd-pipeline.md`](./docs/diagrams/06-cicd-pipeline.md) for the full pipeline diagram.
+### Original Azure deployment
 
-#### Required GitHub Secrets
-
-| Secret | Value |
-|--------|-------|
-| `AZURE_CREDENTIALS` | `az ad sp create-for-rbac` JSON output |
-| `ACR_NAME` | `steevesassociatesacr` |
-| `ACR_LOGIN_SERVER` | `steevesassociatesacr.azurecr.io` |
-| `RESOURCE_GROUP` | `steeves-and-associates-rg` |
-| `CONTAINERAPP_NAME` | `steeves-api` |
-| `DATABASE_URL` | PostgreSQL URL (URL-encode `@`→`%40`, `#`→`%23` in password) |
-| `OPENROUTER_API_KEY` | `sk-or-v1-...` |
-| `CORS_ORIGINS` | `https://steeves-and-associates.vercel.app,http://localhost:3000` |
-
-#### Manual deploy (one-off, Apple Silicon)
-```bash
-# Required on Apple Silicon - Azure needs linux/amd64
-az acr login --name steevesassociatesacr
-docker buildx build --platform linux/amd64 \
-  -t steevesassociatesacr.azurecr.io/steeves-api:latest --push backend/
-
-az containerapp update \
-  --name steeves-api \
-  --resource-group steeves-and-associates-rg \
-  --image steevesassociatesacr.azurecr.io/steeves-api:latest
-```
-
-### Frontend - Vercel
-Auto-deploys on every push to `main`.
-
-Initial setup:
-1. Import repo on [vercel.com](https://vercel.com)
-2. Set **Root Directory** → `frontend`
-3. Add env var: `NEXT_PUBLIC_API_URL` = `https://steeves-api.happyforest-1e18c340.eastus.azurecontainerapps.io`
-4. Deploy
-
-### Azure Resources
-| Resource | Name | Region |
-|----------|------|--------|
-| Resource Group | `steeves-and-associates-rg` | East US |
-| Container Registry | `steevesassociatesacr` | East US |
-| Container Apps Env | `steeves-and-associates-env` | East US |
-| Container App | `steeves-api` | East US |
-| PostgreSQL Server | `steeves-associates-db` | Canada Central |
+The backend first ran on Azure Container Apps, deployed by GitHub Actions. The workflow is kept for reference and only runs manually; see [`docs/diagrams/06-cicd-pipeline.md`](./docs/diagrams/06-cicd-pipeline.md).

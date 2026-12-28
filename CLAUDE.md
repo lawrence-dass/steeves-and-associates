@@ -28,8 +28,7 @@ npm run build               # production build
 
 ### Database
 ```bash
-# URL-encode special chars in password (@ → %40, # → %23)
-psql "postgresql://user:pass@host:5432/steeves_capstone?sslmode=require" -f database/schema.sql
+# Creates tables if missing, then TRUNCATES and reloads all tables (including chat_history)
 DATABASE_URL='postgresql://...' python database/seed.py
 ```
 
@@ -39,23 +38,19 @@ cd backend
 # Local test
 docker build -t steeves-api:latest .
 docker run -p 5000:5000 -e DATABASE_URL="postgresql://..." steeves-api:latest
-
-# Deploy to ACR (amd64 required for Azure Container Apps)
-docker buildx build --platform linux/amd64 \
-  -t steevesassociatesacr.azurecr.io/steeves-api:latest --push .
 ```
 
 ## Architecture
 
 ### Data Flow
 ```
-Next.js (Vercel) ──NEXT_PUBLIC_API_URL──► Flask (Azure Container Apps)
+Next.js (Vercel) ──NEXT_PUBLIC_API_URL──► Flask (Vercel Functions)
                                                │
                               ┌────────────────┼────────────────┐
                               ▼                ▼                ▼
                          PostgreSQL        OpenRouter       psycopg2
-                      (Azure Flex,      (DeepSeek V3 +    connection
-                      Canada Central)   Llama 3.3 70B)      pool
+                      (Neon free,       (DeepSeek V3 +    connection
+                      US East)          Llama 3.3 70B)      pool
 ```
 
 ### Deployed Infrastructure
@@ -63,10 +58,8 @@ Next.js (Vercel) ──NEXT_PUBLIC_API_URL──► Flask (Azure Container Apps)
 | Resource | Name | Notes |
 |----------|------|-------|
 | Frontend | Vercel (Hobby) | Auto-deploys from `main` |
-| Backend | Azure Container Apps — `steeves-api` | `steeves-and-associates-env`, East US |
-| Container Registry | `steevesassociatesacr.azurecr.io` | ACR Basic, East US |
-| Database | `steeves-associates-db.postgres.database.azure.com` | PostgreSQL 16 Flex, Canada Central, B1ms |
-| Database name | `steeves_capstone` | 17,792 time entries, 50 competitors |
+| Backend | Vercel (Hobby) — `steeves-api` | Root directory `backend`, `https://steeves-api.vercel.app` |
+| Database | Neon free plan — `steeves-capstone-db` | Vercel integration, US East; 17,792 time entries, 50 competitors |
 | LLM | OpenRouter | `OPENROUTER_API_KEY` env var |
 
 ### Backend Structure (`backend/`)
@@ -111,50 +104,19 @@ For local dev, set `LLM_PROVIDER=ollama` with `ollama pull llama3.1:8b` to avoid
 
 ## Deployment
 
-### Frontend — Vercel
-- Auto-deploys from `main` (root directory set to `frontend`)
-- `NEXT_PUBLIC_API_URL` = `https://steeves-api.happyforest-1e18c340.eastus.azurecontainerapps.io`
+Both halves run on the Vercel Hobby plan as two projects from this repo, with the database on Neon's free plan.
 
-### Backend — GitHub Actions CI/CD (primary)
-Pushing to `main` with changes to `backend/**` triggers `.github/workflows/deploy-backend.yml` automatically. Manual trigger also available via `workflow_dispatch` in the Actions UI.
+| Project | Root directory | URL |
+|---------|----------------|-----|
+| `steeves-and-associates` | `frontend` | `https://steeves-and-associates.vercel.app` |
+| `steeves-api` | `backend` | `https://steeves-api.vercel.app` |
 
-Required GitHub Secrets (all 8 must be set):
-| Secret | Value |
-|--------|-------|
-| `AZURE_CREDENTIALS` | Service principal JSON from `az ad sp create-for-rbac` |
-| `ACR_NAME` | `steevesassociatesacr` |
-| `ACR_LOGIN_SERVER` | `steevesassociatesacr.azurecr.io` |
-| `RESOURCE_GROUP` | `steeves-and-associates-rg` |
-| `CONTAINERAPP_NAME` | `steeves-api` |
-| `DATABASE_URL` | libpq keyword/value format — `host=... port=5432 dbname=steeves_capstone user=steevesadmin password=<pass> sslmode=require` (NOT URI format — `@` and `#` in password cause URI parsing failures) |
-| `OPENROUTER_API_KEY` | `sk-or-v1-...` |
-| `CORS_ORIGINS` | `https://steeves-and-associates.vercel.app,http://localhost:3000` |
+- **Frontend:** auto-deploys from `main`. Needs `NEXT_PUBLIC_API_URL=https://steeves-api.vercel.app`.
+- **Backend:** connect the repo in the project's Git settings (root directory `backend`) to auto-deploy from `main`, or run `vercel deploy --prod` from `backend/`. Needs `OPENROUTER_API_KEY`, `LLM_PROVIDER=openrouter`, `FLASK_ENV=production` and `CORS_ORIGINS`.
+- **Database:** Neon sets `DATABASE_URL` on `steeves-api` through the Vercel integration. It sleeps after 5 idle minutes and wakes on the next request.
 
-The pipeline: Checkout → Azure Login → ACR Login → `docker build` (amd64) → push → `az containerapp secret set` → `az containerapp update`
-
-### Backend — Manual deploy (one-off, Apple Silicon)
-```bash
-# GitHub Actions runner is amd64 natively; local Apple Silicon needs --platform flag
-az acr login --name steevesassociatesacr
-docker buildx build --platform linux/amd64 \
-  -t steevesassociatesacr.azurecr.io/steeves-api:latest --push backend/
-
-az containerapp update \
-  --name steeves-api \
-  --resource-group steeves-and-associates-rg \
-  --image steevesassociatesacr.azurecr.io/steeves-api:latest
-```
-
-### Container App Environment Variables
-| Variable | How set |
-|----------|---------|
-| `DATABASE_URL` | Container App secret `dburl` via `secretref:dburl` — use libpq keyword/value format (not URI), e.g. `host=... password=...` |
-| `OPENROUTER_API_KEY` | Container App secret `openrouter-key` via `secretref:openrouter-key` |
-| `LLM_PROVIDER` | `openrouter` |
-| `FLASK_ENV` | `production` |
-| `CORS_ORIGINS` | Direct env var from `CORS_ORIGINS` secret |
-
-### Database — Azure PostgreSQL (Canada Central)
-- Firewall: local machine IP + `0.0.0.0–255.255.255.255` for Container Apps egress
-- Database name: `steeves_capstone`; admin login: `steevesadmin`
-- **Use libpq keyword/value format for DATABASE_URL**, not URI format — psycopg2's URI parser mishandles `@` and `#` in passwords even when percent-encoded. Format: `host=<server> port=5432 dbname=steeves_capstone user=steevesadmin password=<pass> sslmode=require`
+### Notes
+- `backend/app.py` must keep its module-level `app`: Vercel's Python runtime loads it.
+- Don't set hop-by-hop headers such as `Connection` on Flask responses. On Vercel this left streaming responses open after they finished.
+- `services/database.py` checks each pooled connection before use, because Neon closes idle ones when it sleeps.
+- `.github/workflows/deploy-backend.yml` is the old Azure pipeline: manual only, and its Azure resources no longer resolve.

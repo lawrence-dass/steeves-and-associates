@@ -13,13 +13,13 @@ flowchart LR
     MAP[Type parsing + normalization<br/>dates · rates · booleans]:::process
   end
 
-  subgraph DB["Azure PostgreSQL — steeves_capstone (Canada Central)"]
+  subgraph DB["Neon Postgres (US East)"]
     T1[(time_entries)]:::table
     T2[(competitors)]:::table
     T3[(chat_history)]:::table
   end
 
-  subgraph API["Flask Query Layer — Azure Container Apps"]
+  subgraph API["Flask Query Layer — Vercel Functions"]
     OQ[Overview queries<br/>KPI · trend · share]:::api
     MQ[Market queries<br/>rankings · filters]:::api
     HQ[Client Health<br/>RFMT scoring]:::api
@@ -37,9 +37,10 @@ flowchart LR
 
   X --> SEED
   C --> SEED
-  S --> T1 & T2 & T3
+  S --> SEED
   SEED --> MAP
   MAP --> T1 & T2
+  SEED --> T3
 
   T1 --> OQ & HQ & AQ & CQ
   T2 --> MQ & CQ

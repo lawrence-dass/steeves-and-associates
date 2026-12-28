@@ -10,6 +10,7 @@ from datetime import datetime
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://localhost:5432/steeves_capstone")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+SCHEMA_PATH = os.path.join(SCRIPT_DIR, "schema.sql")
 DEFAULT_EXCEL_PATH = os.path.join(SCRIPT_DIR, "Steeves_and_Associates_2020_2025.xlsx")
 DEFAULT_CSV_PATH = os.path.join(SCRIPT_DIR, "..", "backend", "data", "microsoft-azure-partners-canada__new_1.csv")
 
@@ -127,6 +128,10 @@ def main():
     conn = psycopg2.connect(DATABASE_URL)
     cursor = conn.cursor()
     
+    # Create tables and indexes if this is a fresh database
+    with open(SCHEMA_PATH, encoding="utf-8") as f:
+        cursor.execute(f.read())
+
     # Clear existing data
     cursor.execute("TRUNCATE time_entries, competitors, chat_history RESTART IDENTITY CASCADE")
     
