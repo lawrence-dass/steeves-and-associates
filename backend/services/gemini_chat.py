@@ -34,7 +34,10 @@ except ModuleNotFoundError:
 
 GEMINI_MODEL_NAME = "gemini-2.0-flash"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-OPENROUTER_DEFAULT_MODEL = "deepseek/deepseek-chat-v3-0324"
+OPENROUTER_DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
+# Newer DeepSeek models reason by default, which is slow and eats into the answer length limit.
+OPENROUTER_REASONING = {"enabled": False}
+OPENROUTER_MAX_TOKENS = 2000
 
 gemini_model = None
 gemini_model_init_error = None
@@ -315,7 +318,13 @@ def generate_with_openrouter(
     ]
 
     payload_bytes = json.dumps(
-        {"model": model_name, "messages": messages, "temperature": 0.2, "max_tokens": 1000},
+        {
+            "model": model_name,
+            "messages": messages,
+            "temperature": 0.2,
+            "max_tokens": OPENROUTER_MAX_TOKENS,
+            "reasoning": OPENROUTER_REASONING,
+        },
         ensure_ascii=True,
     ).encode("ascii")
 
@@ -411,7 +420,14 @@ def generate_with_openrouter_stream(
     ]
 
     payload_bytes = json.dumps(
-        {"model": model_name, "messages": messages, "temperature": 0.2, "max_tokens": 1000, "stream": True},
+        {
+            "model": model_name,
+            "messages": messages,
+            "temperature": 0.2,
+            "max_tokens": OPENROUTER_MAX_TOKENS,
+            "reasoning": OPENROUTER_REASONING,
+            "stream": True,
+        },
         ensure_ascii=True,
     ).encode("ascii")
 
