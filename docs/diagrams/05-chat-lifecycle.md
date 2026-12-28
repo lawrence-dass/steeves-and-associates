@@ -8,8 +8,7 @@ sequenceDiagram
   participant API as "Flask /api/chat/message"
   participant DB as PostgreSQL
   participant OR as OpenRouter
-  participant FREE as "Llama 3.3 70B (free)"
-  participant PAID as DeepSeek V3
+  participant LLM as DeepSeek V4.1 Flash
 
   U->>UI: Submit question
   UI->>API: POST {message, session_id, history}
@@ -18,20 +17,20 @@ sequenceDiagram
     Note over API: Step 1 — Keyword-first intent classification
     API->>API: Match health/allocation/data/greeting keywords
     opt No keyword match
-      API->>OR: Classify intent via FREE model
-      FREE-->>API: data_query | client_health | resource_recommend | document_qa | general
+      API->>OR: Classify intent via LLM
+      LLM-->>API: data_query | client_health | resource_recommend | document_qa | general
     end
   end
 
   alt intent = data_query
     rect rgb(219, 234, 254)
-      Note over API,PAID: NL-to-SQL path
-      API->>OR: Generate SQL via PAID model + schema context
-      PAID-->>API: SELECT statement
+      Note over API,LLM: NL-to-SQL path
+      API->>OR: Generate SQL via LLM + schema context
+      LLM-->>API: SELECT statement
       API->>DB: Execute read-only SQL
       DB-->>API: Result rows
-      API->>OR: Narrate results via PAID model
-      PAID-->>API: Business-language answer
+      API->>OR: Narrate results via LLM
+      LLM-->>API: Business-language answer
     end
 
   else intent = client_health
@@ -40,8 +39,8 @@ sequenceDiagram
       API->>DB: Query time_entries (recency · frequency · monetary · tenure)
       DB-->>API: Client metrics
       API->>API: Compute health scores + risk categories
-      API->>OR: Narrate health context via PAID model
-      PAID-->>API: Risk narrative
+      API->>OR: Narrate health context via LLM
+      LLM-->>API: Risk narrative
     end
 
   else intent = resource_recommend
@@ -49,8 +48,8 @@ sequenceDiagram
       Note over API,DB: Allocation path
       API->>DB: Query historical resource-customer patterns
       DB-->>API: Affinity scores
-      API->>OR: Narrate recommendations via PAID model
-      PAID-->>API: Ranked staffing suggestions
+      API->>OR: Narrate recommendations via LLM
+      LLM-->>API: Ranked staffing suggestions
     end
 
   else intent = document_qa
@@ -58,14 +57,14 @@ sequenceDiagram
       Note over API,DB: Contextual query path
       API->>DB: Pull operational + competitive summary
       DB-->>API: Aggregated context
-      API->>OR: Answer with context via PAID model
-      PAID-->>API: Contextual response
+      API->>OR: Answer with context via LLM
+      LLM-->>API: Contextual response
     end
 
   else intent = general
     Note over API,OR: Direct LLM reply, no DB context
-    API->>OR: Answer via PAID model
-    PAID-->>API: Conversational response
+    API->>OR: Answer via LLM
+    LLM-->>API: Conversational response
   end
 
   API->>DB: Persist user + assistant messages to chat_history

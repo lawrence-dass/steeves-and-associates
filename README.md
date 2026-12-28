@@ -40,8 +40,7 @@ Flask API (Vercel Functions)
      │    17,792 time entries · 50 competitors
      │
      └──► OpenRouter
-          ├── Llama 3.3 70B :free  (intent classification)
-          └── DeepSeek V3          (SQL generation · narration · health · allocation)
+          └── DeepSeek V4.1 Flash  (intent · SQL generation · narration · health · allocation)
 ```
 
 ---
@@ -65,7 +64,7 @@ Flask API (Vercel Functions)
 | Frontend | Next.js 14 (App Router) · Tailwind CSS · Recharts |
 | Backend | Python Flask · Gunicorn |
 | Database | PostgreSQL (Neon) |
-| LLM | OpenRouter - DeepSeek V3 + Llama 3.3 70B :free |
+| LLM | OpenRouter - DeepSeek V4.1 Flash |
 | Hosting | Vercel (frontend and backend) · Neon (database) |
 | Data | 17,792-row operational dataset (2020–2025) · 50-company competitor dataset |
 

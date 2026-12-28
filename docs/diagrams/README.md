@@ -17,4 +17,4 @@ Reflect the live deployed stack as of December 2026.
 | Frontend | Vercel | Auto-deployed from `main` |
 | Backend | Vercel Functions (Python) | `steeves-api.vercel.app` |
 | Database | Neon Postgres, free plan (US East) | Managed through the Vercel integration `steeves-capstone-db` |
-| LLM | OpenRouter | DeepSeek V3 (SQL/narration) · Llama 3.3 70B :free (intent) |
+| LLM | OpenRouter | DeepSeek V4.1 Flash |

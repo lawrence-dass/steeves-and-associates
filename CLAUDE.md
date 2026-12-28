@@ -49,8 +49,8 @@ Next.js (Vercel) ──NEXT_PUBLIC_API_URL──► Flask (Vercel Functions)
                               ┌────────────────┼────────────────┐
                               ▼                ▼                ▼
                          PostgreSQL        OpenRouter       psycopg2
-                      (Neon free,       (DeepSeek V3 +    connection
-                      US East)          Llama 3.3 70B)      pool
+                      (Neon free,       (DeepSeek V4.1    connection
+                      US East)          Flash)              pool
 ```
 
 ### Deployed Infrastructure
@@ -88,9 +88,9 @@ Controlled by `LLM_PROVIDER` env var (`ollama` | `openrouter` | `gemini`). Produ
 
 | Task | Model | Cost |
 |------|-------|------|
-| Intent classification | `meta-llama/llama-3.3-70b-instruct:free` | $0 |
-| SQL generation + narration | `deepseek/deepseek-chat-v3-0324` | ~$0.0004/conversation |
-| Health + allocation narration | `deepseek/deepseek-chat-v3-0324` | Same |
+| All chat tasks (intent, SQL, narration) | `deepseek/deepseek-v4.1-flash` | ~$0.0003/answer |
+
+The default is `OPENROUTER_DEFAULT_MODEL` in `gemini_chat.py`; `OPENROUTER_MODEL` overrides it. Reasoning is switched off in every request.
 
 For local dev, set `LLM_PROVIDER=ollama` with `ollama pull llama3.1:8b` to avoid API costs.
 

@@ -24,7 +24,7 @@ flowchart TD
   C -->|Ask business questions| H[AI Chat Page]:::page
   H --> H1[Submit prompt or suggestion chip]:::action
   H1 --> H2{Intent Route}:::decision
-  H2 -->|data_query| H3[NL → SQL → Live DB result<br/>narrated by DeepSeek V3]:::insight
+  H2 -->|data_query| H3[NL → SQL → Live DB result<br/>narrated by DeepSeek V4.1 Flash]:::insight
   H2 -->|client_health| H4[RFMT scores + risk narrative]:::insight
   H2 -->|resource_recommend| H5[Ranked staffing suggestions]:::insight
   H2 -->|document_qa| H6[Contextual answer from<br/>operational + competitive data]:::insight

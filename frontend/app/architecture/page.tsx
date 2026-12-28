@@ -32,8 +32,7 @@ const DIAGRAM = `flowchart LR
   end
 
   subgraph AI["LLM — OpenRouter"]
-    LLAMA[("Llama 3.3 70B (free)<br/>Intent classification")]:::llm
-    DEEP[("DeepSeek V3<br/>SQL generation · Narration")]:::llm
+    DEEP[("DeepSeek V4.1 Flash<br/>Intent · SQL · Narration")]:::llm
   end
 
   subgraph CICD["Deployment — Vercel"]
@@ -52,7 +51,6 @@ const DIAGRAM = `flowchart LR
   OVAPI & CPAPI & CLAPI & ALAPI --> PG
   CHATAPI --> SERV
   SERV --> PG
-  SERV --> LLAMA
   SERV --> DEEP
 
   XLSX --> SEED

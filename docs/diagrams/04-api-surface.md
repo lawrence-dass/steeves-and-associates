@@ -43,7 +43,7 @@ flowchart TB
 
   OVG & MKG & CLG & ALG --> DB[("Neon Postgres")]:::db
   CHG --> DB
-  CHG --> OR[("OpenRouter<br/>DeepSeek V3 · Llama 3.3 70B (free)")]:::llm
+  CHG --> OR[("OpenRouter<br/>DeepSeek V4.1 Flash")]:::llm
 
   classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:1.5px;
   classDef overview fill:#DCFCE7,stroke:#16A34A,color:#14532D,stroke-width:1.2px;
