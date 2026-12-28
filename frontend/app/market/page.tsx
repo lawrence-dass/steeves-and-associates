@@ -91,11 +91,11 @@ function toNumber(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+const RATE_STEP = 5;
+
 function buildRateSteps(minRate: number, maxRate: number): number[] {
-  const floor = Math.floor(minRate / 5) * 5;
-  const ceil = Math.ceil(maxRate / 5) * 5;
   const steps: number[] = [];
-  for (let value = floor; value <= ceil; value += 5) {
+  for (let value = minRate; value <= maxRate; value += RATE_STEP) {
     steps.push(value);
   }
   return steps;
@@ -143,8 +143,11 @@ export default function MarketPage() {
           locations: Array.isArray(options.locations)
             ? options.locations.map((item) => String(item)).filter(Boolean)
             : [],
-          rate_min: options.rate_min === null ? null : toNumber(options.rate_min),
-          rate_max: options.rate_max === null ? null : toNumber(options.rate_max),
+          // Round outward to whole steps so the bounds match an option in the rate dropdowns.
+          rate_min:
+            options.rate_min === null ? null : Math.floor(toNumber(options.rate_min) / RATE_STEP) * RATE_STEP,
+          rate_max:
+            options.rate_max === null ? null : Math.ceil(toNumber(options.rate_max) / RATE_STEP) * RATE_STEP,
           cloud_min: options.cloud_min === null ? null : toNumber(options.cloud_min),
           cloud_max: options.cloud_max === null ? null : toNumber(options.cloud_max),
           max_certs: toNumber(options.max_certs || 5),

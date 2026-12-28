@@ -37,8 +37,10 @@ Rules:
 1. Generate only one read-only SQL statement.
 2. Allowed statement type: SELECT (CTE WITH ... SELECT is allowed).
 3. Never generate INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, TRUNCATE, GRANT, REVOKE.
-4. Include LIMIT <= 50.
+4. Include LIMIT <= 100.
 5. Use SUM(extended_price) for revenue and SUM(billable_hours) for utilization questions.
+   For our average billing rate use AVG(hourly_billing_rate) over all time_entries rows, never an
+   average of per-consultant averages.
 6. For quarter logic, use EXTRACT(QUARTER FROM worked_date).
 7. Return only SQL text, no explanations or markdown fences.
 8. NEVER use UNION or UNION ALL between time_entries and competitors — their column types are
@@ -47,7 +49,12 @@ Rules:
    written as independent SELECT statements in a single CTE block.
 9. When querying competitors.hourly_rate (stored as text like "$150-200/hr"), do not cast or
    compare it as a number — return it as-is or filter with LIKE/ILIKE.
+10. Return every figure the question asks for. If it asks for an overall total and a top-N list,
+    include the overall total as an extra column on each row.
 """
+
+# High enough for the full monthly history (72 months).
+MAX_ROWS = 100
 
 FORBIDDEN_KEYWORDS = {
     # DML / DDL
@@ -98,7 +105,7 @@ def _validate_read_only(sql: str) -> None:
             raise ValueError(f"Forbidden SQL keyword detected: {keyword}")
 
 
-def _enforce_limit(sql: str, max_limit: int = 50) -> str:
+def _enforce_limit(sql: str, max_limit: int = MAX_ROWS) -> str:
     limit_match = re.search(r"\bLIMIT\s+(\d+)\b", sql, flags=re.IGNORECASE)
     if not limit_match:
         return f"{sql} LIMIT {max_limit}"
@@ -124,7 +131,7 @@ def validate_and_finalize_sql(sql: str) -> str:
 
     _reject_multiple_statements(cleaned)
     _validate_read_only(cleaned)
-    return _enforce_limit(cleaned, max_limit=50)
+    return _enforce_limit(cleaned)
 
 
 def generate_sql_from_question(

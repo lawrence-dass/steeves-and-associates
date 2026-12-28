@@ -170,28 +170,19 @@ const CATEGORIES = [
         name: "OpenRouter",
         role: "LLM API gateway",
         function:
-          "Acts as a single API endpoint that routes requests to different LLM providers (DeepSeek, Meta, etc.). The backend sends all LLM calls to OpenRouter, which handles provider routing, rate limiting, and billing in one place.",
+          "Acts as a single API endpoint that routes requests to different LLM providers. The backend sends all LLM calls to OpenRouter, which handles provider routing, rate limiting, and billing in one place.",
         reason:
-          "Avoids maintaining separate API keys and SDKs for each model provider. Lets us mix a free model (Llama for classification) with a paid model (DeepSeek for generation) under one unified API, and makes swapping models trivial.",
+          "Avoids maintaining separate API keys and SDKs for each model provider. Makes swapping models a one-line change, which is how the current model was chosen.",
         link: "https://openrouter.ai",
       },
       {
-        name: "DeepSeek V3",
-        role: "SQL generation & narration",
+        name: "DeepSeek V4.1 Flash",
+        role: "Intent, SQL generation & narration",
         function:
-          "Receives a natural language question plus the database schema and generates a valid read-only SQL query. Also narrates the query results into a business-friendly answer, and answers contextual questions about competitor data and operational metrics.",
+          "Classifies the user's question when keyword matching is not enough, then receives a natural language question plus the database schema and generates a valid read-only SQL query. Also narrates the query results into a business-friendly answer, and answers contextual questions about competitor data and operational metrics.",
         reason:
-          "Benchmark results show DeepSeek V3 performs on par with GPT-4 class models for code and SQL generation at a fraction of the cost (~$0.0004 per conversation via OpenRouter). Chosen specifically for its strong SQL accuracy.",
+          "Chosen by running the app's suggested questions through four DeepSeek models. It was the fastest, at about 2 seconds for a typical answer against 11 for the previous model, costs about $0.0003 per answer, and none of its generated queries failed.",
         link: "https://deepseek.com",
-      },
-      {
-        name: "Llama 3.3 70B",
-        role: "Intent classification",
-        function:
-          "Reads the user's chat message and classifies it into one of five intents: data_query, client_health, resource_recommend, document_qa, or general. The classified intent routes the request to the correct handler in gemini_chat.py.",
-        reason:
-          "Intent classification is a lightweight task that does not require the most capable model. Llama 3.3 70B is available on OpenRouter's free tier, so this step costs nothing. Keyword matching handles obvious cases first; the LLM only runs when keywords are ambiguous.",
-        link: "https://ai.meta.com",
       },
       {
         name: "Ollama",
