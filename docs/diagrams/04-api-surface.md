@@ -41,7 +41,7 @@ flowchart TB
     C3["GET /api/chat/suggestions"]:::chat
   end
 
-  OVG & MKG & CLG & ALG --> DB[("Azure PostgreSQL<br/>steeves_capstone")]:::db
+  OVG & MKG & CLG & ALG --> DB[("Neon Postgres")]:::db
   CHG --> DB
   CHG --> OR[("OpenRouter<br/>DeepSeek V3 · Llama 3.3 70B (free)")]:::llm
 

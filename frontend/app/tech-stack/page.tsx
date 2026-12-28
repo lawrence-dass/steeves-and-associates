@@ -118,7 +118,7 @@ const CATEGORIES = [
         name: "psycopg2",
         role: "PostgreSQL driver",
         function:
-          "Executes all SQL queries against the Azure PostgreSQL database. Uses a ThreadedConnectionPool (min 1, max 10 connections) so connections are reused across requests rather than opened and closed on every call.",
+          "Executes all SQL queries against the PostgreSQL database. Uses a ThreadedConnectionPool (min 1, max 10 connections) so connections are reused across requests rather than opened and closed on every call.",
         reason:
           "The standard Python driver for PostgreSQL. The connection pool was added specifically to stay within the Azure B1ms tier's connection limit and avoid per-request connection overhead on a containerised app.",
         link: "https://www.psycopg.org",
@@ -141,7 +141,7 @@ const CATEGORIES = [
     badge: "bg-yellow-100 text-yellow-800",
     tools: [
       {
-        name: "PostgreSQL 16",
+        name: "PostgreSQL",
         role: "Primary data store",
         function:
           "Stores all application data in three tables: time_entries (17,792 billable hour records from 2020–2025 used for all revenue and utilisation queries), competitors (50 Canadian Microsoft Azure partners used for market analysis), and chat_history (session-scoped conversation logs for the AI chat).",
@@ -150,13 +150,13 @@ const CATEGORIES = [
         link: "https://www.postgresql.org",
       },
       {
-        name: "Azure PostgreSQL Flex",
+        name: "Neon",
         role: "Managed database service",
         function:
-          "Runs the PostgreSQL 16 server on Azure infrastructure (Canada Central, B1ms tier). Handles automated backups, security patching, and SSL enforcement. Firewall rules allow connections from the Azure Container Apps environment and from local developer IPs.",
+          "Hosts the PostgreSQL database (US East) and supplies its connection string to the backend through the Vercel integration. The database sleeps after five idle minutes and wakes on the next request.",
         reason:
-          "Managed service eliminates database administration work. The Flexible Server tier allows pausing the instance during inactivity, reducing cost for a portfolio project. Hosting in Canada Central keeps data residency aligned with the company's Canadian operations.",
-        link: "https://azure.microsoft.com/en-ca/products/postgresql",
+          "Moved from Azure PostgreSQL Flexible Server to bring hosting cost to zero. Neon is standard PostgreSQL, so every query, index, and generated SQL statement runs unchanged, and the 12 MB dataset fits well inside the free plan.",
+        link: "https://neon.com",
       },
     ],
   },
@@ -214,46 +214,37 @@ const CATEGORIES = [
         name: "Docker",
         role: "Containerisation",
         function:
-          "Packages the Flask backend and all its dependencies into a single portable image. The Dockerfile installs Python requirements, copies the source code, exposes port 5000, and starts Gunicorn. The image is built for linux/amd64 to match the Azure Container Apps runtime.",
+          "Packages the Flask backend and all its dependencies into a single portable image. The Dockerfile installs Python requirements, copies the source code, exposes port 5000, and starts Gunicorn. It runs the backend locally and was the deployment unit for the original Azure hosting.",
         reason:
           "Containerisation guarantees the app runs identically in development, CI, and production. It eliminates 'works on my machine' problems and makes the deployment unit self-contained — no need to install Python or dependencies on the server.",
         link: "https://docker.com",
       },
       {
-        name: "Azure Container Apps",
+        name: "Vercel Functions",
         role: "Backend hosting",
         function:
-          "Runs the Docker container in a managed serverless environment. Configured with min/max 1 replica (always on, no cold starts). Secrets (database URL, OpenRouter key) are stored as Container App secrets and injected as environment variables at container startup.",
+          "Runs the Flask app as a single Python function in its own Vercel project, next to the frontend project. The database URL and OpenRouter key are stored as Vercel environment variables.",
         reason:
-          "Serverless containers remove the need to manage VMs or Kubernetes clusters. Container Apps scales automatically and integrates natively with Azure Container Registry, making it the lowest-overhead way to run a containerised API on Azure.",
+          "Moved from Azure Container Apps to bring hosting cost to zero. The Flask code needed only a module-level app object and a connection check for when the database has been asleep.",
+        link: "https://vercel.com/docs/functions/runtimes/python",
+      },
+      {
+        name: "Azure Container Apps",
+        role: "Original backend hosting",
+        function:
+          "Ran the Docker container for the first production deployment, with images stored in Azure Container Registry and secrets injected at container startup.",
+        reason:
+          "Serverless containers removed the need to manage VMs or Kubernetes clusters. Retired when the project moved to free hosting.",
         link: "https://azure.microsoft.com/en-ca/products/container-apps",
       },
       {
-        name: "Azure Container Registry",
-        role: "Docker image storage",
-        function:
-          "Stores every Docker image built by the CI pipeline. Each deploy pushes two tags: :latest (for human reference) and :<git-sha> (the tag actually deployed — immutable and traceable back to the exact commit). Azure Container Apps pulls the image directly from ACR.",
-        reason:
-          "Private registry co-located with the rest of the Azure infrastructure. The SHA-based tagging strategy means every running container can be traced back to the exact commit that produced it, which simplifies rollbacks and auditing.",
-        link: "https://azure.microsoft.com/en-ca/products/container-registry",
-      },
-      {
         name: "GitHub Actions",
-        role: "CI/CD pipeline",
+        role: "CI/CD for the original Azure deployment",
         function:
-          "Automatically builds and deploys the backend whenever code touching backend/** is pushed to main. Pipeline steps: checkout → Azure login → ACR login → docker build (amd64) → docker push → update Container App secrets → deploy new image to Container App.",
+          "Built the backend image, pushed it to Azure Container Registry tagged with the commit SHA, updated the Container App secrets, and deployed the new image. The workflow is kept for reference and only runs manually.",
         reason:
-          "Eliminates manual deployments entirely. The pipeline runs on GitHub's infrastructure with no separate CI server to maintain. workflow_dispatch support also allows manual redeploys triggered directly from the GitHub UI.",
+          "Eliminated manual deployments, with every running container traceable to the exact commit that produced it.",
         link: "https://github.com/features/actions",
-      },
-      {
-        name: "GitHub Secrets",
-        role: "Secret management",
-        function:
-          "Encrypted storage for all sensitive values used by the pipeline: AZURE_CREDENTIALS, DATABASE_URL, OPENROUTER_API_KEY, ACR_NAME, ACR_LOGIN_SERVER, RESOURCE_GROUP, CONTAINERAPP_NAME, and CORS_ORIGINS. The CI workflow reads these at runtime and injects them into Azure.",
-        reason:
-          "Secrets never appear in code or logs. Separating secret storage from the deployment pipeline means rotating a key only requires updating one GitHub Secret and triggering a redeploy — no code changes needed.",
-        link: "https://docs.github.com/en/actions/security-guides/encrypted-secrets",
       },
     ],
   },

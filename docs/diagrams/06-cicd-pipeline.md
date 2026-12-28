@@ -1,8 +1,11 @@
-# CI/CD Pipeline Diagram
+# CI/CD Pipeline Diagram (original Azure deployment)
+
+> Production now runs on Vercel and Neon. This pipeline is kept for reference: the workflow only runs
+> when started by hand, and needs the Azure resources below to be recreated first.
 
 ```mermaid
 flowchart TD
-  DEV[Developer pushes to main<br/>backend/** or workflow file]:::trigger
+  DEV[Developer starts the workflow by hand]:::trigger
 
   subgraph GHA["GitHub Actions — ubuntu-latest runner"]
     S1[Checkout code]:::step
@@ -54,7 +57,6 @@ flowchart TD
 
 ## Trigger Conditions
 
-- **Automatic**: push to `main` touching `backend/**` or `.github/workflows/deploy-backend.yml`
 - **Manual**: GitHub UI → Actions → "Deploy Backend" → "Run workflow" (`workflow_dispatch`)
 
 ## Notes

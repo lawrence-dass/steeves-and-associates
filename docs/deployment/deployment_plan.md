@@ -1,5 +1,7 @@
 # Steeves & Associates Analytics Platform — Deployment Plan
 
+> Historical plan. The app now runs on Vercel and Neon free plans; see the README for current deployment steps.
+
 ## Final Architecture
 
 | Layer | Service | Cost | Notes |
